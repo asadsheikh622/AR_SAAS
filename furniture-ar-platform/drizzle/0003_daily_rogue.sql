@@ -1,0 +1,1 @@
+CREATE TYPE "public"."modeling_request_status" AS ENUM('draft', 'submitted', 'under_review', 'needs_information', 'accepted', 'in_production', 'customer_review', 'changes_requested', 'approved', 'published', 'rejected', 'cancelled');
