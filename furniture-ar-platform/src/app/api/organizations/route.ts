@@ -19,9 +19,24 @@ export async function POST(request: Request) {
             );
         }
 
+        const existingMembership = await db
+            .select({
+                organizationId: memberships.organizationId,
+            })
+            .from(memberships)
+            .where(eq(memberships.userId, session.user.id))
+            .limit(1);
+
+        if (existingMembership.length > 0) {
+            return NextResponse.json(
+                { error: "You already have a business." },
+                { status: 409 }
+            );
+        }
         // Get business name
         const body = await request.json();
-        const name = body.name?.trim();
+        const name =
+            typeof body.name === "string" ? body.name.trim() : "";
 
         if (!name || name.length < 2 || name.length > 150) {
             return NextResponse.json(
@@ -63,7 +78,7 @@ export async function POST(request: Request) {
                 slug,
                 description: "Official hosted furniture showroom",
             });
-            
+
             return newOrganization;
         });
 

@@ -101,7 +101,10 @@ export async function POST(
     }
 
     const [authorizedProduct] = await db
-      .select({ id: products.id })
+      .select({
+        id: products.id,
+        role: memberships.role,
+      })
       .from(products)
       .innerJoin(
         memberships,
@@ -119,6 +122,13 @@ export async function POST(
       return NextResponse.json(
         { message: "Product not found or access denied." },
         { status: 404 }
+      );
+    }
+
+    if (authorizedProduct.role === "editor") {
+      return NextResponse.json(
+        { message: "You do not have permission to upload assets." },
+        { status: 403 }
       );
     }
 

@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
@@ -13,7 +12,6 @@ import {
   productCategories,
 } from "@/db/schema";
 
-const BUSINESS_SLUG = "alharam-furniture-a0be50e9";
 
 async function getBusinessAccess() {
   const session = await auth.api.getSession({
@@ -39,12 +37,7 @@ async function getBusinessAccess() {
       stores,
       eq(stores.organizationId, organizations.id)
     )
-    .where(
-      and(
-        eq(memberships.userId, session.user.id),
-        eq(organizations.slug, BUSINESS_SLUG)
-      )
-    )
+    .where(eq(memberships.userId, session.user.id))
     .limit(1);
 
   if (!result.length) {
@@ -125,6 +118,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: access.error },
         { status: access.status }
+      );
+    }
+
+    if (access.role === "editor") {
+      return NextResponse.json(
+        { error: "You do not have permission to create products." },
+        { status: 403 }
       );
     }
 

@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
@@ -6,13 +5,10 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import {
-  organizations,
   memberships,
   products,
   productCategories,
 } from "@/db/schema";
-
-const BUSINESS_SLUG = "alharam-furniture-a0be50e9";
 
 async function getAccess() {
   const session = await auth.api.getSession({
@@ -23,20 +19,11 @@ async function getAccess() {
 
   const result = await db
     .select({
-      organizationId: organizations.id,
+      organizationId: memberships.organizationId,
       role: memberships.role,
     })
     .from(memberships)
-    .innerJoin(
-      organizations,
-      eq(memberships.organizationId, organizations.id)
-    )
-    .where(
-      and(
-        eq(memberships.userId, session.user.id),
-        eq(organizations.slug, BUSINESS_SLUG)
-      )
-    )
+    .where(eq(memberships.userId, session.user.id))
     .limit(1);
 
   return result[0] ?? null;
@@ -54,6 +41,12 @@ export async function PATCH(request: Request, context: Context) {
       return NextResponse.json({ error: "Access denied" }, { status: 401 });
     }
 
+    if (access.role === "editor") {
+      return NextResponse.json(
+        { error: "You do not have permission to edit products" },
+        { status: 403 }
+      );
+    }
     const { id } = await context.params;
     const body = await request.json();
 
@@ -138,6 +131,13 @@ export async function DELETE(_request: Request, context: Context) {
 
     if (!access) {
       return NextResponse.json({ error: "Access denied" }, { status: 401 });
+    }
+
+    if (access.role !== "owner") {
+      return NextResponse.json(
+        { error: "Only the business owner can delete products" },
+        { status: 403 }
+      );
     }
 
     const { id } = await context.params;

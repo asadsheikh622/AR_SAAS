@@ -1,9 +1,13 @@
+
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 export default function SignupPage() {
+  const router = useRouter();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,20 +19,25 @@ export default function SignupPage() {
     setMessage("");
     setLoading(true);
 
-    const { error } = await authClient.signUp.email({
-      name,
-      email,
-      password,
-    });
+    try {
+      const { error } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+      });
 
-    setLoading(false);
+      if (error) {
+        setMessage(error.message || "Signup failed");
+        return;
+      }
 
-    if (error) {
-      setMessage(error.message || "Signup failed");
-      return;
+      router.push("/onboarding");
+      router.refresh();
+    } catch {
+      setMessage("Unable to create account. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    setMessage("Account created successfully!");
   }
 
   return (
@@ -42,7 +51,7 @@ export default function SignupPage() {
         </h1>
 
         <p className="text-stone-500">
-          Create your Furniture AR business account.
+          Create your Furniture AR account.
         </p>
 
         <input
@@ -50,7 +59,8 @@ export default function SignupPage() {
           placeholder="Full Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full rounded-lg border p-3 text-stone-900 "/>
+          className="w-full rounded-lg border p-3 text-stone-900"
+        />
 
         <input
           required
@@ -58,7 +68,7 @@ export default function SignupPage() {
           placeholder="Email Address"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-lg border p-3 text-stone-900 "
+          className="w-full rounded-lg border p-3 text-stone-900"
         />
 
         <input
@@ -68,7 +78,7 @@ export default function SignupPage() {
           placeholder="Password (minimum 8 characters)"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-lg border p-3 text-stone-900 "
+          className="w-full rounded-lg border p-3 text-stone-900"
         />
 
         <button
@@ -79,7 +89,7 @@ export default function SignupPage() {
         </button>
 
         {message && (
-          <p className="text-sm text-center text-stone-700">
+          <p className="text-center text-sm text-red-600">
             {message}
           </p>
         )}

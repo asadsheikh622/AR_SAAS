@@ -19,10 +19,12 @@ export default function ProductImageUpload({
 }: ProductImageUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [loadingImages, setLoadingImages] = useState(true);
   const [settingMain, setSettingMain] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<ProductImage[]>([]);
 
@@ -54,6 +56,135 @@ export default function ProductImageUpload({
     fetchImages();
   }, [productId]);
 
+  async function handleUpload() {
+    if (files.length === 0) return;
+
+    setUploading(true);
+    setUploadProgress(0);
+    setMessage("");
+
+    let successful = 0;
+    const failedFiles: string[] = [];
+
+    try {
+      for (const file of files) {
+        try {
+          const urlResponse = await fetch(
+            `/api/products/${productId}/assets/upload-url`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fileName: file.name,
+                contentType: file.type,
+                fileSize: file.size,
+                type: "image",
+              }),
+            }
+          );
+
+          const urlData = await urlResponse.json();
+
+          if (!urlResponse.ok) {
+            throw new Error(
+              urlData.message || urlData.error || "Could not prepare upload."
+            );
+          }
+
+          const uploadResponse = await fetch(urlData.uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": file.type },
+            body: file,
+          });
+
+          if (!uploadResponse.ok) {
+            throw new Error("R2 upload failed.");
+          }
+
+          const completeResponse = await fetch(
+            `/api/products/${productId}/assets/complete`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                assetId: urlData.assetId,
+              }),
+            }
+          );
+
+          const completeData = await completeResponse.json();
+
+          if (!completeResponse.ok) {
+            throw new Error(
+              completeData.message ||
+                completeData.error ||
+                "Image verification failed."
+            );
+          }
+
+          successful++;
+        } catch (error) {
+          console.error(`Upload failed: ${file.name}`, error);
+          failedFiles.push(file.name);
+        }
+
+        setUploadProgress(successful + failedFiles.length);
+      }
+
+      setFiles([]);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+      await fetchImages();
+
+      if (failedFiles.length === 0) {
+        setMessage(`${successful} image(s) uploaded successfully!`);
+      } else {
+        setMessage(
+          `${successful} uploaded. ${failedFiles.length} failed: ${failedFiles.join(", ")}`
+        );
+      }
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDelete(imageId: string) {
+    if (!window.confirm("Are you sure you want to delete this image?")) {
+      return;
+    }
+
+    try {
+      setDeleting(imageId);
+      setMessage("");
+
+      const response = await fetch(
+        `/api/products/${productId}/assets`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageId }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not delete image.");
+      }
+
+      await fetchImages();
+      setMessage("Image deleted successfully!");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Image deletion failed."
+      );
+    } finally {
+      setDeleting(null);
+    }
+  }
+
   async function handleSetMain(imageId: string) {
     try {
       setSettingMain(imageId);
@@ -63,9 +194,7 @@ export default function ProductImageUpload({
         `/api/products/${productId}/assets`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageId }),
         }
       );
@@ -87,83 +216,6 @@ export default function ProductImageUpload({
     }
   }
 
-  async function handleUpload() {
-    if (!file) return;
-
-    try {
-      setUploading(true);
-      setMessage("");
-
-      const urlResponse = await fetch(
-        `/api/products/${productId}/assets/upload-url`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fileName: file.name,
-            contentType: file.type,
-            fileSize: file.size,
-              type: "image",
-          }),
-        }
-      );
-
-      const urlData = await urlResponse.json();
-
-      if (!urlResponse.ok) {
-        throw new Error(
-          urlData.message || urlData.error || "Could not prepare upload."
-        );
-      }
-
-      const uploadResponse = await fetch(urlData.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error("Image upload to R2 failed.");
-      }
-
-      const completeResponse = await fetch(
-        `/api/products/${productId}/assets/complete`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            assetId: urlData.assetId,
-          }),
-        }
-      );
-
-      const completeData = await completeResponse.json();
-
-      if (!completeResponse.ok) {
-        throw new Error(
-          completeData.message ||
-            completeData.error ||
-            "Image verification failed."
-        );
-      }
-
-      setFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-
-      await fetchImages();
-      setMessage("Image uploaded successfully!");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Upload failed."
-      );
-    } finally {
-      setUploading(false);
-    }
-  }
-
   return (
     <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
       <h3 className="font-semibold text-gray-900">
@@ -174,9 +226,10 @@ export default function ProductImageUpload({
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/avif"
+        multiple
         disabled={uploading}
         onChange={(event) => {
-          setFile(event.target.files?.[0] ?? null);
+          setFiles(Array.from(event.target.files || []));
           setMessage("");
         }}
         className="hidden"
@@ -188,22 +241,37 @@ export default function ProductImageUpload({
         onClick={() => fileInputRef.current?.click()}
         className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-100 disabled:opacity-50"
       >
-        Choose Image
+        Choose Images
       </button>
 
-      {file && (
-        <div className="space-y-2">
-          <p className="text-sm text-gray-600">
-            Selected: {file.name}
-          </p>
+      {files.length > 0 && (
+        <div className="space-y-3">
+          <div>
+            <p className="text-sm font-medium text-gray-800">
+              {files.length} image(s) selected
+            </p>
+
+            <ul className="mt-2 space-y-1">
+              {files.map((file, index) => (
+                <li
+                  key={`${file.name}-${index}`}
+                  className="text-xs text-gray-600"
+                >
+                  {file.name} — {(file.size / (1024 * 1024)).toFixed(2)} MB
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <button
             type="button"
             onClick={handleUpload}
             disabled={uploading}
-            className="block rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
-            {uploading ? "Uploading..." : "Upload Image"}
+            {uploading
+              ? `Uploading ${uploadProgress}/${files.length}...`
+              : `Upload ${files.length} Image(s)`}
           </button>
         </div>
       )}
@@ -247,7 +315,7 @@ export default function ProductImageUpload({
                   <button
                     type="button"
                     onClick={() => handleSetMain(image.id)}
-                    disabled={settingMain !== null}
+                    disabled={settingMain !== null || deleting !== null}
                     className="w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-100 disabled:opacity-50"
                   >
                     {settingMain === image.id
@@ -255,6 +323,15 @@ export default function ProductImageUpload({
                       : "Set as Main"}
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(image.id)}
+                  disabled={deleting !== null || settingMain !== null}
+                  className="w-full rounded-md border border-red-200 px-2 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {deleting === image.id ? "Deleting..." : "Delete Image"}
+                </button>
               </div>
             ))}
           </div>

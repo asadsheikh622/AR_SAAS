@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -30,7 +31,6 @@ export default async function StorePage({ params }: Props) {
 
   if (!store) notFound();
 
-  // Published products retrieve karna
   const productList = await db
     .select({
       id: products.id,
@@ -57,33 +57,30 @@ export default async function StorePage({ params }: Props) {
     )
     .orderBy(desc(products.createdAt));
 
-  // Product IDs
   const productIds = productList.map((product) => product.id);
 
-  // Ready product images retrieve karna
   const imageAssets =
     productIds.length > 0
       ? await db
-        .select({
-          productId: productAssets.productId,
-          storageKey: productAssets.storageKey,
-          isPrimary: productAssets.isPrimary,
-        })
-        .from(productAssets)
-        .where(
-          and(
-            inArray(productAssets.productId, productIds),
-            eq(productAssets.type, "image"),
-            eq(productAssets.status, "ready")
+          .select({
+            productId: productAssets.productId,
+            storageKey: productAssets.storageKey,
+            isPrimary: productAssets.isPrimary,
+          })
+          .from(productAssets)
+          .where(
+            and(
+              inArray(productAssets.productId, productIds),
+              eq(productAssets.type, "image"),
+              eq(productAssets.status, "ready")
+            )
           )
-        )
-        .orderBy(
-          desc(productAssets.isPrimary),
-          desc(productAssets.createdAt)
-        )
+          .orderBy(
+            desc(productAssets.isPrimary),
+            desc(productAssets.createdAt)
+          )
       : [];
 
-  // Har product ki first available image select karna
   const imageMap = new Map<string, string>();
 
   const r2PublicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
@@ -99,45 +96,164 @@ export default async function StorePage({ params }: Props) {
     }
   }
 
+  const heroImage = productList.length
+    ? imageMap.get(productList[0].id)
+    : undefined;
+
   return (
-    <main className="min-h-screen bg-[#f8f7f3] text-[#25251f]">
-      <header className="border-b border-gray-200 bg-white px-6 py-6">
-        <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gray-500">
-            Furniture Collection
-          </p>
+    <main className="min-h-screen bg-[#f7f5f0] text-[#292820]">
 
-          <h1 className="mt-2 text-3xl font-bold">
-            {store.name}
-          </h1>
+      {/* Navigation */}
+      <header className="border-b border-[#e8e4db] bg-[#fbfaf7]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
 
-          <p className="mt-2 text-sm text-gray-500">
-            Discover our furniture collection
-          </p>
+          <Link href={`/store/${slug}`} className="min-w-0">
+            <p className="truncate text-xl font-bold tracking-wide">
+              {store.name}
+            </p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-[#938b7c]">
+              Furniture & Living
+            </p>
+          </Link>
+
+          <nav className="flex items-center gap-5 text-xs font-medium sm:gap-8 sm:text-sm">
+            <a href="#home" className="transition hover:text-[#a17b45]">
+              Home
+            </a>
+            <a href="#collection" className="transition hover:text-[#a17b45]">
+              Collection
+            </a>
+          </nav>
+
         </div>
       </header>
 
-      <section className="mx-auto max-w-7xl px-6 py-12">
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold">Our Products</h2>
+      {/* Hero Section */}
+      <section id="home" className="mx-auto max-w-7xl px-5 pt-8 sm:px-8 sm:pt-12">
 
-          <p className="mt-2 text-sm text-gray-500">
-            Explore our latest furniture collection.
-          </p>
+        <div className="relative grid min-h-[430px] overflow-hidden rounded-3xl bg-[#302f29] md:grid-cols-2">
+
+          {/* Hero Text */}
+          <div className="relative z-10 flex flex-col justify-center px-7 py-12 text-white sm:px-12 md:py-16">
+
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#c6a779]">
+              Timeless Furniture Collection
+            </p>
+
+            <h1 className="mt-6 max-w-lg text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              Make Your Space Feel Like Home.
+            </h1>
+
+            <p className="mt-6 max-w-md text-sm leading-7 text-[#d2cec4] sm:text-base">
+              Discover furniture designed to bring comfort,
+              elegance and character into your living spaces.
+            </p>
+
+            <a
+              href="#collection"
+              className="mt-9 inline-flex w-fit items-center gap-3 rounded-full bg-[#c5a477] px-7 py-3.5 text-sm font-semibold text-[#292820] transition hover:bg-[#dfc49d]"
+            >
+              Explore Collection
+              <span>→</span>
+            </a>
+
+            <p className="mt-10 text-xs tracking-wider text-[#b9b4a8]">
+              {productList.length} PRODUCTS IN OUR COLLECTION
+            </p>
+
+          </div>
+
+          {/* Hero Visual */}
+          <div className="relative min-h-[260px] overflow-hidden bg-[#b9ad99] md:min-h-full">
+
+            {heroImage ? (
+              <img
+                src={heroImage}
+                alt={`${store.name} furniture collection`}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#c8bba5] via-[#a99a82] to-[#756b59]">
+                <div className="absolute h-64 w-64 rounded-full border border-white/30" />
+                <div className="absolute h-48 w-48 rounded-full border border-white/30" />
+                <div className="relative text-center text-white">
+                  <p className="text-xs uppercase tracking-[0.4em]">
+                    Welcome To
+                  </p>
+                  <p className="mt-3 text-3xl font-semibold">
+                    {store.name}
+                  </p>
+                  <p className="mt-3 text-sm text-white/80">
+                    Your Furniture Destination
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+
+          </div>
+
         </div>
+      </section>
 
-        {productList.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-12 text-center">
-            <h3 className="text-lg font-semibold">
-              No published products yet
-            </h3>
+      {/* Collection Section */}
+      <section
+        id="collection"
+        className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20"
+      >
 
-            <p className="mt-2 text-sm text-gray-500">
-              Our furniture collection will appear here soon.
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#a17b45]">
+              Explore Our Showroom
+            </p>
+
+            <h2 className="mt-3 text-3xl font-semibold sm:text-4xl">
+              Our Collection
+            </h2>
+
+            <p className="mt-3 text-sm text-[#777367]">
+              Discover furniture made for beautiful living.
             </p>
           </div>
+
+          <p className="text-sm text-[#777367]">
+            {productList.length} Products
+          </p>
+
+        </div>
+
+        {/* Empty Store */}
+        {productList.length === 0 ? (
+
+          <div className="overflow-hidden rounded-3xl border border-[#e6e0d5] bg-[#efebe3] px-6 py-16 text-center sm:py-24">
+
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#ded5c5] text-3xl">
+              ✦
+            </div>
+
+            <p className="mt-7 text-xs font-semibold uppercase tracking-[0.3em] text-[#a17b45]">
+              Coming Soon
+            </p>
+
+            <h3 className="mt-4 text-2xl font-semibold sm:text-3xl">
+              Something Beautiful Is Coming.
+            </h3>
+
+            <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-[#777367]">
+              Our furniture collection is being prepared.
+              Visit us again soon to explore our latest designs.
+            </p>
+
+          </div>
+
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
+          /* Product Grid */
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
             {productList.map((product) => {
               const imageUrl = imageMap.get(product.id);
 
@@ -145,65 +261,96 @@ export default async function StorePage({ params }: Props) {
                 <Link
                   key={product.id}
                   href={`/store/${slug}/${product.slug}`}
-                  className="group block overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                  className="group overflow-hidden rounded-2xl border border-[#e9e5dc] bg-[#fffefa] transition duration-300 hover:-translate-y-1 hover:shadow-xl"
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-[#eeece5]">
+
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#eeeae1]">
+
                     {imageUrl ? (
                       <img
                         src={imageUrl}
                         alt={product.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <span className="text-sm text-gray-500">
-                          Product Image Coming Soon
-                        </span>
+                      <div className="flex h-full items-center justify-center text-sm text-[#8b8578]">
+                        Image Coming Soon
                       </div>
                     )}
+
+                    <span className="absolute left-4 top-4 rounded-full bg-[#fbfaf7]/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#75684f]">
+                      {product.categoryName}
+                    </span>
+
                   </div>
 
                   <div className="p-5">
-                    <p className="text-xs font-medium uppercase tracking-wider text-gray-500">
-                      {product.categoryName}
-                    </p>
 
-                    <h3 className="mt-2 text-lg font-bold">
+                    <h3 className="text-lg font-semibold transition group-hover:text-[#a17b45]">
                       {product.name}
                     </h3>
 
-                    <p className="mt-2 line-clamp-2 min-h-10 text-sm text-gray-500">
+                    <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-6 text-[#827e73]">
                       {product.description ||
-                        "Explore this furniture product."}
+                        "Explore this beautiful furniture piece."}
                     </p>
 
-                    <div className="mt-4">
-                      <p className="text-lg font-bold">
-                        {product.price
+                    <div className="mt-5 flex items-center justify-between border-t border-[#eeeae1] pt-4">
+
+                      <p className="font-semibold">
+                        {product.price !== null
                           ? `${product.currency} ${Number(
-                            product.price
-                          ).toLocaleString()}`
+                              product.price
+                            ).toLocaleString()}`
                           : "Contact for price"}
                       </p>
+
+                      <span className="text-sm text-[#a17b45] transition group-hover:translate-x-1">
+                        View Details →
+                      </span>
+
                     </div>
 
-                    <div className="mt-4 border-t pt-3 text-xs text-gray-500">
-                      {product.widthMm || "—"} ×{" "}
-                      {product.heightMm || "—"} ×{" "}
-                      {product.depthMm || "—"} mm
-                    </div>
+                    <p className="mt-4 text-xs tracking-wide text-[#938b7c]">
+                      {product.widthMm ?? "—"} ×{" "}
+                      {product.heightMm ?? "—"} ×{" "}
+                      {product.depthMm ?? "—"} mm
+                    </p>
+
                   </div>
+
                 </Link>
               );
             })}
+
           </div>
+
         )}
+
       </section>
 
-      <footer className="border-t bg-white px-6 py-6 text-center text-sm text-gray-500">
-        Powered by Furniture AR Platform
+      {/* Footer */}
+      <footer className="border-t border-[#e8e4db] bg-[#302f29] px-5 py-10 text-center text-white sm:px-8">
+
+        <p className="text-xl font-semibold tracking-wide">
+          {store.name}
+        </p>
+
+        <p className="mt-3 text-sm text-[#c9c3b7]">
+          Thoughtfully selected furniture for beautiful living.
+        </p>
+
+        <div className="mx-auto mt-7 max-w-7xl border-t border-white/10 pt-6">
+
+          <p className="text-xs text-[#aaa498]">
+            Powered by Furniture AR Platform
+          </p>
+
+        </div>
+
       </footer>
+
     </main>
   );
 }

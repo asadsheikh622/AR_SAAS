@@ -616,6 +616,52 @@ export const embedAllowedDomains = pgTable(
 );
 
 
+// API Keys for external business integrations
+export const apiKeys = pgTable(
+  "api_keys",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+
+    name: varchar("name", { length: 100 }).notNull(),
+
+    keyPrefix: varchar("key_prefix", { length: 32 })
+      .notNull(),
+
+    keyHash: text("key_hash").notNull(),
+
+    lastUsedAt: timestamp("last_used_at", {
+      withTimezone: true,
+    }),
+
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+    }),
+
+    revokedAt: timestamp("revoked_at", {
+      withTimezone: true,
+    }),
+
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("api_keys_key_prefix_unique").on(table.keyPrefix),
+
+    index("api_keys_organization_idx").on(
+      table.organizationId
+    ),
+  ]
+);
+
 
 export const organizationInvitations = pgTable(
   "organization_invitations",

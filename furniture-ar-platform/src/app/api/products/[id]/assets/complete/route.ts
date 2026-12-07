@@ -44,6 +44,7 @@ export async function POST(
         storageKey: productAssets.storageKey,
         mimeType: productAssets.mimeType,
         type: productAssets.type,
+        role: memberships.role,
       })
       .from(productAssets)
       .innerJoin(
@@ -71,6 +72,13 @@ export async function POST(
       );
     }
 
+    if (asset.role === "editor") {
+      return NextResponse.json(
+        { message: "You do not have permission to complete asset uploads." },
+        { status: 403 }
+      );
+    }
+
     const uploadedObject = await r2.send(
       new HeadObjectCommand({
         Bucket: R2_BUCKET_NAME,
@@ -95,14 +103,28 @@ export async function POST(
       );
     }
 
-    await db
+    const updatedAssets = await db
       .update(productAssets)
       .set({
         status: "ready",
         fileSize: uploadedObject.ContentLength,
         updatedAt: new Date(),
       })
-      .where(eq(productAssets.id, assetId));
+      .where(
+        and(
+          eq(productAssets.id, assetId),
+          eq(productAssets.productId, productId),
+          eq(productAssets.status, "pending")
+        )
+      )
+      .returning({ id: productAssets.id });
+
+    if (!updatedAssets.length) {
+      return NextResponse.json(
+        { message: "Asset could not be verified or was already processed." },
+        { status: 409 }
+      );
+    }
 
     const publicBaseUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
 

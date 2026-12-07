@@ -154,7 +154,7 @@ export default async function ProductDetailPage({ params }: Props) {
                     </h2>
 
                     <p className="mt-5 text-2xl font-bold">
-                        {product.price
+                        {product.price !== null
                             ? `${product.currency} ${Number(
                                 product.price
                             ).toLocaleString()}`

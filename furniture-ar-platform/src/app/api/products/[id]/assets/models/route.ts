@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { and, desc, eq } from "drizzle-orm";
@@ -26,7 +25,10 @@ export async function GET(
     const { id: productId } = await params;
 
     const [authorizedProduct] = await db
-      .select({ id: products.id })
+      .select({
+        id: products.id,
+        role: memberships.role,
+      })
       .from(products)
       .innerJoin(
         memberships,

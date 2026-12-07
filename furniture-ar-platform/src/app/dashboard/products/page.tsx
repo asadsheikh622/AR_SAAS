@@ -48,23 +48,34 @@ export default function ProductsPage() {
 
   async function loadData() {
     setLoading(true);
+    setMessage("");
 
     try {
-      const [productsResponse, categoriesResponse] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/product-categories"),
-      ]);
-
-      const productsData = await productsResponse.json();
+      const categoriesResponse = await fetch("/api/product-categories");
       const categoriesData = await categoriesResponse.json();
 
-      if (!productsResponse.ok) throw new Error(productsData.error);
-      if (!categoriesResponse.ok) throw new Error(categoriesData.error);
+      if (!categoriesResponse.ok) {
+        throw new Error(
+          categoriesData.error || "Unable to load categories"
+        );
+      }
+
+      setCategories(categoriesData.categories);
+
+      const productsResponse = await fetch("/api/products");
+      const productsData = await productsResponse.json();
+
+      if (!productsResponse.ok) {
+        throw new Error(
+          productsData.error || "Unable to load products"
+        );
+      }
 
       setProducts(productsData.products);
-      setCategories(categoriesData.categories);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to load data");
+      setMessage(
+        error instanceof Error ? error.message : "Unable to load data"
+      );
     } finally {
       setLoading(false);
     }
@@ -331,18 +342,18 @@ export default function ProductsPage() {
               </thead>
               <tbody>
                 {products.map((product) => (
-  <tr key={product.id} className="border-t">
-    <td className="p-4 font-medium">
-      <div className="space-y-3">
-        <p>{product.name}</p>
+                  <tr key={product.id} className="border-t">
+                    <td className="p-4 font-medium">
+                      <div className="space-y-3">
+                        <p>{product.name}</p>
 
-        <ProductImageUpload productId={product.id} />
-          <Product3DUpload productId={product.id} />
-      </div>
-    </td>
+                        <ProductImageUpload productId={product.id} />
+                        <Product3DUpload productId={product.id} />
+                      </div>
+                    </td>
                     <td className="p-4">{product.categoryName}</td>
                     <td className="p-4">
-                      {product.price
+                      {product.price !== null
                         ? `PKR ${Number(product.price).toLocaleString()}`
                         : "Not set"}
                     </td>
