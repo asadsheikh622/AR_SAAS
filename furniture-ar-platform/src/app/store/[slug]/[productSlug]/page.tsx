@@ -1,5 +1,4 @@
 import ProductImageGallery from "@/components/store/product-image-gallery";
-import Product3DViewer from "@/components/products/Product3DViewer";
 import { eq, and, desc } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -141,6 +140,7 @@ export default async function ProductDetailPage({ params }: Props) {
                     <ProductImageGallery
                         images={images}
                         productName={product.name}
+                        modelUrl={modelUrl}                        
                     />
                 </div>
 
@@ -195,25 +195,6 @@ export default async function ProductDetailPage({ params }: Props) {
                                 </p>
                             </div>
                         </div>
-                    </div>
-
-                    <div className="mt-8">
-                        <h3 className="mb-4 text-lg font-semibold">
-                            Experience This Product in 3D
-                        </h3>
-
-                        {modelUrl ? (
-                            <Product3DViewer
-                                modelUrl={modelUrl}
-                                productName={product.name}
-                            />
-                        ) : (
-                            <div className="rounded-2xl border border-dashed bg-white p-8 text-center">
-                                <p className="text-sm text-gray-500">
-                                    No 3D model available for this product.
-                                </p>
-                            </div>
-                        )}
                     </div>
                 </div>
             </section>

@@ -26,29 +26,25 @@ export default function Product3DViewer({
     setModelError("");
 
     const handleLoad = () => {
-      console.log("3D model loaded successfully");
       setModelLoaded(true);
       setModelError("");
     };
 
     const handleError = (event: Event) => {
-      console.error("3D model loading error:", event);
-
       const detail = (event as CustomEvent).detail;
 
       setModelError(
         detail?.message ||
         detail?.type ||
-        "Model load failed. Check browser console."
+        "Unable to load the 3D model."
       );
     };
 
     viewer.addEventListener("load", handleLoad);
     viewer.addEventListener("error", handleError);
 
-    import("@google/model-viewer").catch((error) => {
-      console.error("Model Viewer import failed:", error);
-      setModelError("Google Model Viewer load nahi ho saka.");
+    import("@google/model-viewer").catch(() => {
+      setModelError("3D Viewer could not be loaded.");
     });
 
     return () => {
@@ -57,32 +53,21 @@ export default function Product3DViewer({
     };
   }, [modelUrl]);
 
-  if (!modelUrl) {
-    return (
-      <div className="flex h-[400px] items-center justify-center rounded-xl bg-gray-100 text-gray-500">
-        No 3D model available
-      </div>
-    );
-  }
-
   return (
-    <div className="overflow-hidden rounded-xl border bg-[#f5f5f5]">
-      {/* {createElement("model-viewer", {
-        ref: viewerRef,
-        src: modelUrl,
-        alt: productName,
-        "camera-controls": true,
-        "auto-rotate": true,
-        "shadow-intensity": "1",
-        exposure: "1",
-        style: {
-          width: "100%",
-          height: "450px",
-          backgroundColor: "#f5f5f5",
-        },
-      } as any)} */}
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#f8f8f5] to-[#eae9e3]">
 
+      {/* Viewer Header */}
+      <div className="absolute left-4 right-4 top-4 z-10 flex items-center justify-between">
+        <span className="rounded-full bg-white/90 px-3 py-2 text-xs font-semibold text-gray-800 shadow-sm backdrop-blur">
+          360° INTERACTIVE VIEW
+        </span>
 
+        <span className="rounded-full bg-white/90 px-3 py-2 text-xs text-gray-600 shadow-sm backdrop-blur">
+          Drag to rotate
+        </span>
+      </div>
+
+      {/* 3D Model */}
       {createElement(
         "model-viewer",
         {
@@ -93,17 +78,14 @@ export default function Product3DViewer({
           "auto-rotate": true,
           "shadow-intensity": "1",
           exposure: "1",
-
-          // AR settings
           ar: true,
           "ar-modes": "scene-viewer webxr quick-look",
           "ar-scale": "auto",
           "ar-placement": "floor",
-
           style: {
             width: "100%",
-            height: "450px",
-            backgroundColor: "#f5f5f5",
+            height: "clamp(320px, 55vw, 500px)",
+            backgroundColor: "transparent",
           },
         } as any,
         createElement(
@@ -111,30 +93,44 @@ export default function Product3DViewer({
           {
             slot: "ar-button",
             className:
-              "absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-gray-900 px-6 py-3 font-semibold text-white shadow-lg",
+              "absolute bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gray-900 px-6 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-gray-700",
           },
           "View in Your Room"
         )
       )}
 
+      {/* Loading State */}
+      {!modelLoaded && !modelError && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#f1f0eb]/90">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-gray-900" />
 
-      {modelError && (
-        <div className="p-3 text-center text-red-600">
-          **3D Model Error:** {modelError}
+          <p className="mt-4 text-sm font-semibold text-gray-800">
+            Preparing 3D Experience
+          </p>
+
+          <p className="mt-1 text-xs text-gray-500">
+            Loading your furniture model...
+          </p>
         </div>
       )}
 
-      {!modelLoaded && !modelError && (
-        <p className="p-2 text-center text-gray-500">
-          Loading 3D model...
-        </p>
+      {/* Error State */}
+      {modelError && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#f8f7f3] p-6 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-xl text-red-600">
+            !
+          </div>
+
+          <p className="mt-4 font-semibold text-gray-800">
+            3D Model Unavailable
+          </p>
+
+          <p className="mt-2 text-sm text-gray-500">
+            {modelError}
+          </p>
+        </div>
       )}
 
-      {modelLoaded && (
-        <p className="p-2 text-center text-green-600">
-          3D Model Loaded Successfully
-        </p>
-      )}
     </div>
   );
 }

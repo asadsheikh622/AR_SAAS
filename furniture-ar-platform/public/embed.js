@@ -281,6 +281,8 @@
           viewerContent.appendChild(errorMessage);
         });
 
+
+
         const arButton = document.createElement("button");
         arButton.className = "ar-button";
         arButton.setAttribute("slot", "ar-button");
@@ -289,16 +291,54 @@
         viewer.appendChild(arButton);
         viewerContent.appendChild(viewer);
 
+        // Fallback message
+        const arMessage = document.createElement("div");
+        arMessage.className = "status";
+        arMessage.style.display = "none";
+        viewerContent.appendChild(arMessage);
+
+        function showARFallback(message) {
+          arMessage.textContent = message;
+          arMessage.style.display = "block";
+        }
+
+        // Check device AR compatibility after model loads
+        viewer.addEventListener("load", () => {
+          setTimeout(() => {
+            if (!viewer.canActivateAR) {
+              arButton.style.display = "none";
+
+              showARFallback(
+                "AR is not supported on this device. You can still rotate and view this furniture in 3D."
+              );
+            }
+          }, 1500);
+        });
+
+        // Handle AR launch failure
         viewer.addEventListener("ar-status", (event) => {
           console.log("AR Status:", event.detail.status);
+
+          if (event.detail.status === "failed") {
+            showARFallback(
+              "Unable to start AR on this device. Please continue using the 3D preview."
+            );
+          }
+
+          if (event.detail.status === "session-started") {
+            arMessage.style.display = "none";
+          }
         });
 
+        // Handle tracking issues
         viewer.addEventListener("ar-tracking", (event) => {
           console.log("AR Tracking:", event.detail.status);
-        });
 
-        viewer.addEventListener("error", (event) => {
-          console.error("Viewer Error:", event);
+          if (event.detail.status === "not-tracking") {
+            showARFallback(
+              "Move your phone slowly and point the camera toward a well-lit area."
+            );
+          }
         });
 
 
