@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-
+import Image from "next/image";
 interface ProductImageUploadProps {
   productId: string;
 }
@@ -53,7 +53,43 @@ export default function ProductImageUpload({
   }
 
   useEffect(() => {
-    fetchImages();
+    let cancelled = false;
+
+    async function loadInitialImages() {
+      try {
+        const response = await fetch(
+          `/api/products/${productId}/assets`,
+          { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load images.");
+        }
+
+        if (!cancelled) {
+          setImages(data.images || []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Image loading error:", error);
+          setMessage(
+            error instanceof Error ? error.message : "Could not load images."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingImages(false);
+        }
+      }
+    }
+
+    loadInitialImages();
+
+    return () => {
+      cancelled = true;
+    };
   }, [productId]);
 
   async function handleUpload() {
@@ -117,8 +153,8 @@ export default function ProductImageUpload({
           if (!completeResponse.ok) {
             throw new Error(
               completeData.message ||
-                completeData.error ||
-                "Image verification failed."
+              completeData.error ||
+              "Image verification failed."
             );
           }
 
@@ -297,9 +333,12 @@ export default function ProductImageUpload({
           <div className="flex flex-wrap gap-4">
             {images.map((image) => (
               <div key={image.id} className="w-32 space-y-2">
-                <img
+                <Image
                   src={image.imageUrl}
                   alt={image.fileName}
+                  width={128}
+                  height={128}
+                  unoptimized
                   className="h-32 w-32 rounded-lg border border-gray-200 object-cover"
                 />
 

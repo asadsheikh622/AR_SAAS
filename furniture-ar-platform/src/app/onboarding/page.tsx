@@ -67,7 +67,7 @@ export default function OnboardingPage() {
         </h1>
 
         <p className="mt-3 leading-7 text-stone-500">
-          Welcome, {session.user.name}! Let's set up your furniture
+          Welcome, {session.user.name}! Let&apos;s set up your furniture
           business and create your digital showroom.
         </p>
 

@@ -54,8 +54,46 @@ export default function Product3DUpload({
   }
 
   useEffect(() => {
-    fetchModels();
-  }, [productId]);
+  let cancelled = false;
+
+  async function loadInitialModels() {
+    try {
+      const response = await fetch(
+        `/api/products/${productId}/assets/models`,
+        { cache: "no-store" }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Could not load 3D models.");
+      }
+
+      if (!cancelled) {
+        setModels(data.models || []);
+      }
+    } catch (error) {
+      if (!cancelled) {
+        console.error("3D model loading error:", error);
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not load 3D models."
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false);
+      }
+    }
+  }
+
+  loadInitialModels();
+
+  return () => {
+    cancelled = true;
+  };
+}, [productId]);
 
   async function handleUpload() {
     if (!file) return;

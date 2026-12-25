@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from "next/image";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 
@@ -62,23 +63,23 @@ export default async function StorePage({ params }: Props) {
   const imageAssets =
     productIds.length > 0
       ? await db
-          .select({
-            productId: productAssets.productId,
-            storageKey: productAssets.storageKey,
-            isPrimary: productAssets.isPrimary,
-          })
-          .from(productAssets)
-          .where(
-            and(
-              inArray(productAssets.productId, productIds),
-              eq(productAssets.type, "image"),
-              eq(productAssets.status, "ready")
-            )
+        .select({
+          productId: productAssets.productId,
+          storageKey: productAssets.storageKey,
+          isPrimary: productAssets.isPrimary,
+        })
+        .from(productAssets)
+        .where(
+          and(
+            inArray(productAssets.productId, productIds),
+            eq(productAssets.type, "image"),
+            eq(productAssets.status, "ready")
           )
-          .orderBy(
-            desc(productAssets.isPrimary),
-            desc(productAssets.createdAt)
-          )
+        )
+        .orderBy(
+          desc(productAssets.isPrimary),
+          desc(productAssets.createdAt)
+        )
       : [];
 
   const imageMap = new Map<string, string>();
@@ -167,10 +168,13 @@ export default async function StorePage({ params }: Props) {
           <div className="relative min-h-[260px] overflow-hidden bg-[#b9ad99] md:min-h-full">
 
             {heroImage ? (
-              <img
+              <Image
                 src={heroImage}
                 alt={`${store.name} furniture collection`}
-                className="absolute inset-0 h-full w-full object-cover"
+                fill
+                unoptimized
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#c8bba5] via-[#a99a82] to-[#756b59]">
@@ -267,11 +271,13 @@ export default async function StorePage({ params }: Props) {
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#eeeae1]">
 
                     {imageUrl ? (
-                      <img
+                      <Image
                         src={imageUrl}
                         alt={product.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center text-sm text-[#8b8578]">
@@ -301,8 +307,8 @@ export default async function StorePage({ params }: Props) {
                       <p className="font-semibold">
                         {product.price !== null
                           ? `${product.currency} ${Number(
-                              product.price
-                            ).toLocaleString()}`
+                            product.price
+                          ).toLocaleString()}`
                           : "Contact for price"}
                       </p>
 

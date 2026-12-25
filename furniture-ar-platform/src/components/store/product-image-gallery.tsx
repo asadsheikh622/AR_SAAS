@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import Product3DViewer from "@/components/products/Product3DViewer";
 
 interface GalleryImage {
@@ -30,34 +31,36 @@ export default function ProductImageGallery({
 
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  useEffect(() => {
-    const primary =
-      images.find((image) => image.isPrimary) || images[0];
+  const selectedImage =
+    selectedImageId === null
+      ? undefined
+      : images.find((image) => image.id === selectedImageId) ||
+      images.find((image) => image.isPrimary) ||
+      images[0];
 
-    setSelectedImageId(primary?.id ?? null);
-  }, [images]);
+  const currentIndex = selectedImage
+    ? images.findIndex((image) => image.id === selectedImage.id)
+    : -1;
 
-  const selectedImage = images.find(
-    (image) => image.id === selectedImageId
-  );
-
-  const currentIndex = images.findIndex(
-    (image) => image.id === selectedImageId
-  );
-
-  const showNext = () => {
+  const showNext = useCallback(() => {
     if (!images.length) return;
-    setSelectedImageId(
-      images[(currentIndex + 1) % images.length].id
-    );
-  };
 
-  const showPrevious = () => {
+    const nextIndex =
+      currentIndex < 0 ? 0 : (currentIndex + 1) % images.length;
+
+    setSelectedImageId(images[nextIndex].id);
+  }, [images, currentIndex]);
+
+  const showPrevious = useCallback(() => {
     if (!images.length) return;
-    setSelectedImageId(
-      images[(currentIndex - 1 + images.length) % images.length].id
-    );
-  };
+
+    const previousIndex =
+      currentIndex < 0
+        ? images.length - 1
+        : (currentIndex - 1 + images.length) % images.length;
+
+    setSelectedImageId(images[previousIndex].id);
+  }, [images, currentIndex]);
 
   useEffect(() => {
     if (!zoomOpen) return;
@@ -71,7 +74,7 @@ export default function ProductImageGallery({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [zoomOpen, currentIndex, images]);
+  }, [zoomOpen, showNext, showPrevious]);
 
   return (
     <div className="space-y-4">
@@ -87,9 +90,12 @@ export default function ProductImageGallery({
               className="block w-full cursor-zoom-in"
               aria-label="Zoom product image"
             >
-              <img
+              <Image
                 src={selectedImage.imageUrl}
                 alt={productName}
+                width={1000}
+                height={1000}
+                unoptimized
                 className="aspect-square w-full object-contain p-4"
               />
             </button>
@@ -129,14 +135,17 @@ export default function ProductImageGallery({
               setZoomOpen(false);
             }}
             className={`relative h-16 w-16 shrink-0 sm:h-20 sm:w-20 overflow-hidden rounded-xl border-2 bg-white transition ${selectedImageId === image.id
-                ? "border-gray-900"
-                : "border-gray-200 hover:border-gray-500"
+              ? "border-gray-900"
+              : "border-gray-200 hover:border-gray-500"
               }`}
             aria-label={`Show ${image.fileName}`}
           >
-            <img
+            <Image
               src={image.imageUrl}
               alt={image.fileName}
+              width={80}
+              height={80}
+              unoptimized
               className="h-full w-full object-cover"
             />
 
@@ -156,8 +165,8 @@ export default function ProductImageGallery({
               setZoomOpen(false);
             }}
             className={`flex h-16 w-16 shrink-0 sm:h-20 sm:w-20 flex-col items-center justify-center gap-1 rounded-xl border-2 transition ${selectedImageId === null
-                ? "border-gray-900 bg-gray-100"
-                : "border-gray-200 bg-white hover:border-gray-500"
+              ? "border-gray-900 bg-gray-100"
+              : "border-gray-200 bg-white hover:border-gray-500"
               }`}
             aria-label="View product in 3D"
           >
@@ -220,11 +229,14 @@ export default function ProductImageGallery({
           )}
 
           <div className="flex max-h-[90vh] max-w-full flex-col items-center">
-            <img
+            <Image
               src={selectedImage.imageUrl}
               alt={productName}
+              width={1600}
+              height={1200}
+              unoptimized
               onClick={(event) => event.stopPropagation()}
-              className="max-h-[82vh] max-w-full rounded-lg object-contain"
+              className="h-auto max-h-[82vh] max-w-full rounded-lg object-contain"
             />
 
             <p className="mt-3 text-sm text-white">

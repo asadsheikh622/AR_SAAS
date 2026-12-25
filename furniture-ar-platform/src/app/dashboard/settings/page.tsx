@@ -41,7 +41,38 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    fetchKeys();
+    let cancelled = false;
+
+    async function loadKeys() {
+      try {
+        const response = await fetch("/api/integrations/api-keys");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load API keys");
+        }
+
+        if (!cancelled) {
+          setKeys(data.apiKeys || []);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setMessage(
+            error instanceof Error ? error.message : "Something went wrong"
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadKeys();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function createApiKey(e: React.FormEvent) {
@@ -143,7 +174,10 @@ export default function SettingsPage() {
             Generate a secure API key for your integration.
           </p>
 
-          <form onSubmit={createApiKey} className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <form
+            onSubmit={createApiKey}
+            className="mt-5 flex flex-col gap-3 sm:flex-row"
+          >
             <input
               type="text"
               value={name}

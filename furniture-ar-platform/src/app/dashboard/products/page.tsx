@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-
 import ProductImageUpload from "@/components/products/product-image-upload";
 import Product3DUpload from "@/components/products/product-3d-upload";
 
@@ -47,8 +46,6 @@ export default function ProductsPage() {
   const [message, setMessage] = useState("");
 
   async function loadData() {
-    setLoading(true);
-    setMessage("");
 
     try {
       const categoriesResponse = await fetch("/api/product-categories");
@@ -82,8 +79,51 @@ export default function ProductsPage() {
   }
 
   useEffect(() => {
-    loadData();
-  }, []);
+  let cancelled = false;
+
+  async function fetchData() {
+    try {
+      const categoriesResponse = await fetch("/api/product-categories");
+      const categoriesData = await categoriesResponse.json();
+
+      if (!categoriesResponse.ok) {
+        throw new Error(
+          categoriesData.error || "Unable to load categories"
+        );
+      }
+
+      const productsResponse = await fetch("/api/products");
+      const productsData = await productsResponse.json();
+
+      if (!productsResponse.ok) {
+        throw new Error(
+          productsData.error || "Unable to load products"
+        );
+      }
+
+      if (!cancelled) {
+        setCategories(categoriesData.categories);
+        setProducts(productsData.products);
+      }
+    } catch (error) {
+      if (!cancelled) {
+        setMessage(
+          error instanceof Error ? error.message : "Unable to load data"
+        );
+      }
+    } finally {
+      if (!cancelled) {
+        setLoading(false);
+      }
+    }
+  }
+
+  fetchData();
+
+  return () => {
+    cancelled = true;
+  };
+}, []);
 
   function updateField(
     field: keyof typeof emptyForm,

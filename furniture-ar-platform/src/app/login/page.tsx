@@ -99,7 +99,7 @@ export default function LoginPage() {
         )}
 
         <p className="text-center text-sm text-stone-500">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <a
             href="/signup"
             className="font-semibold text-stone-900 underline"
