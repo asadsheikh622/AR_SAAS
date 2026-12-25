@@ -286,6 +286,18 @@ export default function ARLiteViewer({
         }
     };
 
+    const tiltModel = (direction: number) => {
+        if (modelRef.current) {
+            modelRef.current.rotation.x += direction * 0.15;
+
+            modelRef.current.rotation.x = THREE.MathUtils.clamp(
+                modelRef.current.rotation.x,
+                -0.8,
+                0.8
+            );
+        }
+    };
+
     return (
         <div className="fixed inset-0 z-[100] overflow-hidden bg-black">
 
@@ -362,20 +374,40 @@ export default function ARLiteViewer({
                         Drag to move • Pinch to resize
                     </p>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+
                         <button
                             onClick={() => rotateModel(-1)}
-                            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black shadow-lg"
+                            className="rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-lg"
                         >
-                            ↶ Rotate
+                            ↶ Left
                         </button>
 
                         <button
                             onClick={() => rotateModel(1)}
-                            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black shadow-lg"
+                            className="rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-lg"
                         >
-                            Rotate ↷
+                            Right ↷
                         </button>
+
+                    </div>
+
+                    <div className="flex items-center gap-3">
+
+                        <button
+                            onClick={() => tiltModel(-1)}
+                            className="rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-lg"
+                        >
+                            ↓ Tilt Down
+                        </button>
+
+                        <button
+                            onClick={() => tiltModel(1)}
+                            className="rounded-full bg-white px-5 py-3 text-sm font-semibold text-black shadow-lg"
+                        >
+                            ↑ Tilt Up
+                        </button>
+
                     </div>
                 </div>
             )}
